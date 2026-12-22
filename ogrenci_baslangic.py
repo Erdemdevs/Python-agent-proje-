@@ -1,151 +1,62 @@
-sepet = []
-sepet_fiyat = 0
+"""YAPAY ZEKÂYA GİRİŞ - DÖNEM PROJESİ
+İki Ajan Arasında Pazarlık (Kural Tabanlı Ajanlar)
 
-ana_yemekler = {
-    "1": ["Cağ Kebab", 140],
-    "2": ["Lahmacun", 100],
-    "3": ["Adana Kebab", 180],
-    "4": ["Kuşbaşı Pide", 150],
-    "5": ["Döner", 160],
-    "6": ["İskender", 200]
-}
+Kütüphane kurulumu gerekmiyor. Python 3.10+ yeterlidir.
+"""
 
-icecekler = {
-    "1": ["Kola", 45],
-    "2": ["Fanta", 40],
-    "3": ["Ayran", 40],
-    "4": ["Şalgam", 40]
-}
 
-tatlilar = {
-    "1": ["Künefe", 120],
-    "2": ["Baklava", 100],
-    "3": ["Katmer", 110],
-    "4": ["Sütlaç", 70]
-}
+def alici_teklif(tur, ajan):
+    """Alıcı kuralı: Her tur +artis, üst sınırı (max tutar) aşmamak için min()."""
+    fiyat = ajan["ilk_teklif"] + (tur - 1) * ajan["artis"]
+    return min(fiyat, ajan["sinir"])  # max tutar (üst sınır) -> min()
 
-while True:
-    print("\n" + "=" * 35)
-    print("     RESTORAN SİPARİŞ SİSTEMİ")
-    print("=" * 35)
-    print("1 - Menüyü Gör")
-    print("2 - Siparişe Ürün Ekle")
-    print("3 - Sepeti ve Hesabı Gör")
-    print("4 - Sepetten Ürün Çıkar")
-    print("5 - Siparişi Tamamla ve Çık")
-    print("-" * 35)
 
-    müsteri_secimi = input("Yapmak istediğiniz işlemi seçiniz (1-5): ")
+def satici_teklif(tur, ajan):
+    """Satıcı kuralı: Her tur -indirim, alt sınırı (min tutar) geçmemek için max()."""
+    fiyat = ajan["ilk_teklif"] - (tur - 1) * ajan["indirim"]
+    return max(fiyat, ajan["sinir"])  # min tutar (alt sınır) -> max()
 
-    if müsteri_secimi == "1":
-        print("\n--- KATEGORİ SEÇİMİ ---")
-        print("1 - Ana Yemekler")
-        print("2 - Tatlılar")
-        print("3 - İçecekler")
-        yemek_bakma = input("Görmek istediğiniz kategoriyi seçiniz: ")
 
-        if yemek_bakma == "1":
-            print("\n*** ANA YEMEKLER ***")
-            for ana in ana_yemekler:
-                print(ana, "-", ana_yemekler[ana][0], "=", ana_yemekler[ana][1], "TL")
+def pazarlik(alici, satici, maksimum_tur=5):
+    """Eş zamanlı teklif verir; alıcı >= satıcı ise ortalama fiyatta anlaşır."""
+    gecmis = []
 
-        elif yemek_bakma == "2":
-            print("\n*** TATLILAR ***")
-            for tat in tatlilar:
-                print(tat, "-", tatlilar[tat][0], "=", tatlilar[tat][1], "TL")
+    for tur in range(1, maksimum_tur + 1):
+        alici_fiyat = alici_teklif(tur, alici)
+        satici_fiyat = satici_teklif(tur, satici)
 
-        elif yemek_bakma == "3":
-            print("\n*** İÇECEKLER ***")
-            for ic in icecekler:
-                print(ic, "-", icecekler[ic][0], "=", icecekler[ic][1], "TL")
-        else:
-            print("\n Geçersiz kategori seçimi yaptınız.")
+        print(f"Tur {tur}: Alıcı {alici_fiyat:.2f} TL  |  Satıcı {satici_fiyat:.2f} TL")
+        gecmis.append({"tur": tur, "alici": alici_fiyat, "satici": satici_fiyat})
 
-    elif müsteri_secimi == "2":
-        print("\n--- SİPARİŞ EKLEME ---")
-        print("1 - Ana Yemekler")
-        print("2 - Tatlılar")
-        print("3 - İçecekler")
-        yemek_secimi = input("Kategori seçimi yapınız: ")
+        if alici_fiyat >= satici_fiyat:
+            anlasma_fiyati = (alici_fiyat + satici_fiyat) / 2
+            print(f"ANLAŞMA! Tur: {tur}, Fiyat: {anlasma_fiyati:.2f} TL")
+            return {"durum": "anlasma", "tur": tur, "fiyat": anlasma_fiyati, "gecmis": gecmis}
 
-        if yemek_secimi == "1":
-            print("\n*** ANA YEMEKLER ***")
-            for ana in ana_yemekler:
-                print(ana, "-", ana_yemekler[ana][0], "=", ana_yemekler[ana][1], "TL")
-            yemek_secimi = input("Yemek kodunu giriniz: ")
-            if yemek_secimi in ana_yemekler:
-                sepet.append(ana_yemekler[yemek_secimi])
-                sepet_fiyat += ana_yemekler[yemek_secimi][1]
-                print("->", ana_yemekler[yemek_secimi][0], "sepete eklendi!")
-            else:
-                print("\n Geçersiz yemek kodu girdiniz!")
+    print(f"ANLAŞMA YOK! {maksimum_tur} tur sonunda anlaşma sağlanamadı.")
+    return {"durum": "anlasma_yok", "tur": None, "fiyat": None, "gecmis": gecmis}
 
-        elif yemek_secimi == "2":
-            print("\n*** TATLILAR ***")
-            for tat in tatlilar:
-                print(tat, "-", tatlilar[tat][0], "=", tatlilar[tat][1], "TL")
-            yemek_secimi = input("Tatlı kodunu giriniz: ")
-            if yemek_secimi in tatlilar:
-                sepet.append(tatlilar[yemek_secimi])
-                sepet_fiyat += tatlilar[yemek_secimi][1]
-                print("->", tatlilar[yemek_secimi][0], "sepete eklendi!")
-            else:
-                print("\n Geçersiz tatlı kodu girdiniz!")
 
-        elif yemek_secimi == "3":
-            print("\n*** İÇECEKLER ***")
-            for ic in icecekler:
-                print(ic, "-", icecekler[ic][0], "=", icecekler[ic][1], "TL")
-            yemek_secimi = input("İçecek kodunu giriniz: ")
-            if yemek_secimi in icecekler:
-                sepet.append(icecekler[yemek_secimi])
-                sepet_fiyat += icecekler[yemek_secimi][1]
-                print("->", icecekler[yemek_secimi][0], "sepete eklendi!")
-            else:
-                print("\n Geçersiz içecek kodu girdiniz!")
+if __name__ == "__main__":
+    print("Ajan Modeli: Kural tabanlı ajanlar (rastgelelik yok)")
+    print("Alıcı: +artis, max tutar (min) | Satıcı: -indirim, min tutar (max)\n")
 
-        else:
-            print("\nGeçersiz kategori seçimi yaptınız.")
+    print("--- Senaryo A: Standart Pazarlık ---")
+    alici_a = {"ilk_teklif": 60, "sinir": 100, "artis": 10}
+    satici_a = {"ilk_teklif": 130, "sinir": 85, "indirim": 10}
+    print("Sonuç:", pazarlik(alici_a, satici_a, maksimum_tur=5), "\n")
 
-    elif müsteri_secimi == "3":
-        print("\n--- SEPETİNİZ VE HESAP ---")
-        if len(sepet) == 0:
-            print("Sepetiniz şu an boş.")
-        else:
-            for i in sepet:
-                print("•", i[0], "-", i[1], "TL")
-            print("-" * 25)
-            print("Toplam Tutar:", sepet_fiyat, "TL")
+    print("--- Senaryo B: Uyuşmayan Sınırlar ---")
+    alici_b = {"ilk_teklif": 60, "sinir": 80, "artis": 10}
+    satici_b = {"ilk_teklif": 130, "sinir": 100, "indirim": 10}
+    print("Sonuç:", pazarlik(alici_b, satici_b, maksimum_tur=5), "\n")
 
-    elif müsteri_secimi == "4":
-        print("\n--- ÜRÜN ÇIKARMA ---")
-        if len(sepet) == 0:
-            print("Sepetinizde çıkarılacak ürün yok.")
-        else:
-            sira = 1
-            for urun in sepet:
-                print(sira, "-", urun[0], "=", urun[1], "TL")
-                sira = sira + 1
+    print("--- Senaryo C: Yavaş Taviz ---")
+    alici_c = {"ilk_teklif": 60, "sinir": 100, "artis": 2}
+    satici_c = {"ilk_teklif": 130, "sinir": 85, "indirim": 2}
+    print("Sonuç:", pazarlik(alici_c, satici_c, maksimum_tur=5), "\n")
 
-            secim = int(input("Çıkarmak istediğiniz ürünün numarasını giriniz: "))
-            if secim >= 1 and secim <= len(sepet):
-                cikarilan = sepet.pop(secim - 1)
-                sepet_fiyat -= cikarilan[1]
-                print("->", cikarilan[0], "sepetten çıkarıldı.")
-            else:
-                print("\n Geçersiz ürün numarası girdiniz.")
-
-    elif müsteri_secimi == "5":
-        print("\n" + "=" * 35)
-        print("          SİPARİŞ ÖZETİ")
-        print("=" * 35)
-        for i in sepet:
-            print("-", i[0], "-", i[1], "TL")
-        print("Ödenecek Toplam Tutar:", sepet_fiyat, "TL")
-        print("-" * 35)
-        print("Siparişiniz mutfağa gönderilmiştir.")
-        print("Bizi tercih ettiğiniz için teşekkürler, iyi günler dileriz!")
-        break
-
-    else:
-        print("\nLütfen 1 ile 5 arasında geçerli bir seçim yapınız.")
+    print("--- Senaryo D: Hızlı Taviz ---")
+    alici_d = {"ilk_teklif": 60, "sinir": 100, "artis": 15}
+    satici_d = {"ilk_teklif": 130, "sinir": 85, "indirim": 15}
+    print("Sonuç:", pazarlik(alici_d, satici_d, maksimum_tur=5), "\n")
