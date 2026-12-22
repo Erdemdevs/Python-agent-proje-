@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>YZT103 — İki Akıllı Ajan Pazarlık Sunumu</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: #0f172a; color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "DejaVu Sans", Arial, sans-serif; }
+  .app { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; gap: 10px; }
+  .bar { width: 100%; max-width: 1040px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .bar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  button { border: 1px solid #334155; background: #1e293b; color: #f8fafc; padding: 6px 12px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  button:hover { border-color: #38bdf8; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+  .counter { font-family: ui-monospace, Menlo, monospace; font-size: 13px; color: #cbd5e1; padding: 0 6px; }
+  .deck { width: 100%; max-width: 1040px; }
+  .slide { display: none; aspect-ratio: 16 / 9; width: 100%; border-radius: 12px; overflow: hidden; box-shadow: 0 18px 45px rgba(0,0,0,0.45); position: relative; }
+  .slide.active { display: flex; flex-direction: column; }
+  .notes { width: 100%; max-width: 1040px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 10px 14px; font-size: 13px; line-height: 1.45; }
+  .notes-who { color: #38bdf8; font-weight: 700; margin-bottom: 3px; font-size: 12px; }
+  .notes-txt { color: #e2e8f0; }
+
+  /* Ortak slayt stilleri */
+  .s-dark { background: #0f172a; color: #fff; padding: 44px 52px; justify-content: space-between; }
+  .s-light { background: #f8fafc; color: #0f172a; padding: 34px 44px 26px; border-top: 8px solid #0284c7; justify-content: space-between; }
+  .stripe-l1 { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: #0284c7; }
+  .stripe-l2 { position: absolute; left: 14px; top: 0; bottom: 0; width: 6px; background: #ea580c; }
+  .hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .tag { font-size: 12px; font-weight: 700; color: #0284c7; text-transform: uppercase; letter-spacing: 0.6px; }
+  .title { font-size: 30px; font-weight: 800; margin: 4px 0 0; line-height: 1.15; color: #0f172a; }
+  .badge { background: #e0f2fe; color: #0284c7; border: 1.5px solid #0284c7; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 999px; white-space: nowrap; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .grid-tbl { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; align-items: center; }
+  .card { background: #fff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 18px 20px; }
+  .card-dark { background: #1e293b; border: 1.5px solid #334155; border-radius: 10px; padding: 16px 18px; }
+  .top-blue { border-top: 6px solid #0284c7; }
+  .top-orange { border-top: 6px solid #ea580c; }
+  .code { font-family: ui-monospace, Menlo, "DejaVu Sans Mono", monospace; background: #0f172a; color: #38bdf8; border-radius: 8px; padding: 11px 14px; font-size: 14px; line-height: 1.45; font-weight: 600; }
+  .foot { border-top: 1px solid #cbd5e1; padding-top: 8px; font-size: 12px; color: #64748b; display: flex; justify-content: space-between; }
+  .pill-bar { background: #dcfce7; border: 1.5px solid #16a34a; color: #14532d; border-radius: 10px; padding: 13px 18px; font-size: 16px; font-weight: 700; text-align: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; border-radius: 8px; overflow: hidden; }
+  th { background: #0f172a; color: #fff; padding: 11px 10px; font-weight: 700; }
+  td { border: 1px solid #cbd5e1; padding: 11px 10px; }
+  tr:nth-child(even) td { background: #f1f5f9; }
+  .ok { color: #16a34a; font-weight: 800; }
+  .no { color: #dc2626; font-weight: 800; }
+  .pill-sm { display: inline-block; color: #fff; font-weight: 700; font-size: 13px; padding: 5px 14px; border-radius: 999px; }
+
+  @media screen and (max-width: 760px) {
+    .slide { aspect-ratio: auto; min-height: 400px; }
+    .s-dark, .s-light { padding: 20px; }
+    .title { font-size: 20px; }
+    .grid-2, .grid-3, .grid-4, .grid-tbl { grid-template-columns: 1fr; }
+  }
+
+  /* Yazdır / PDF olarak kaydet -> 8 sayfalık 16:9 PDF sunum */
+  @page { size: 297mm 167mm; margin: 0; }
+  @media print {
+    html, body { background: #fff; height: auto; width: 297mm; }
+    .app { padding: 0; display: block; }
+    .bar, .notes { display: none !important; }
+    .deck { max-width: none; width: 297mm; }
+    .slide { display: flex !important; flex-direction: column; width: 297mm; height: 167mm; aspect-ratio: auto; border-radius: 0; box-shadow: none; overflow: hidden; page-break-after: always; break-after: page; }
+    .slide:last-child { page-break-after: auto; break-after: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="bar">
+    <div class="bar-group">
+      <button id="prevBtn">← Önceki</button>
+      <button id="nextBtn" class="btn-primary">Sonraki →</button>
+      <span id="counter" class="counter">1 / 8</span>
+    </div>
+    <div class="bar-group">
+      <button id="fsBtn">⛶ Tam Ekran Sun</button>
+      <button id="notesBtn">💬 Notu Gizle</button>
+      <button onclick="window.print()">🖨 PDF Kaydet</button>
+    </div>
+  </div>
+
+  <div class="deck" id="deck">
+
+    <!-- 1. KAPAK -->
+    <section class="slide s-dark active" data-who="1. Kişi (Giriş · ~20 sn)" data-note="Merhaba hocam, bugün size Yapay Zekâya Giriş dersi kapsamında hazırladığımız iki ajanlı pazarlık simülasyonunu sunacağız. Ekibimiz 4 kişiden oluşuyor, herkes kendi bölümünü kısaca anlatacak.">
+      <div class="stripe-l1"></div><div class="stripe-l2"></div>
+      <div style="padding-left:20px;">
+        <div style="display:inline-block;padding:6px 14px;border-radius:999px;background:#1e293b;border:1.5px solid #0284c7;color:#38bdf8;font-size:13px;font-weight:700;letter-spacing:0.6px;">YAPAY ZEKÂYA GİRİŞ · YZT103 DÖNEM PROJESİ</div>
+        <h1 style="font-size:48px;font-weight:800;line-height:1.12;margin:26px 0 14px;">İki Akıllı Ajan Arasında<br>Pazarlık Simülasyonu</h1>
+        <p style="font-size:19px;color:#cbd5e1;margin:0;line-height:1.45;">Kural tabanlı alıcı ve satıcı ajanların ortak fiyatta buluşma denemesi<br>Python 3.10+ · Dış kütüphane yok · 62 satırlık sade kod</p>
+      </div>
+      <div class="card-dark" style="margin-left:20px;">
+        <div style="font-size:12px;color:#94a3b8;font-weight:700;margin-bottom:8px;">GRUP ÜYELERİ (4 KİŞİ)</div>
+        <div class="grid-2" style="gap:8px 24px;font-size:15.5px;">
+          <div>1. Erdem Ayyıldız (300426013) — Alıcı &amp; Giriş</div>
+          <div>2. Yiğit Ali Yılmaz (300426016) — Satıcı &amp; Kurallar</div>
+          <div>3. Muhammed Umutcan Çelik (300426008) — Pazarlık Motoru</div>
+          <div>4. Sümeyye Gül Demir (300426021) — Test, Yorum &amp; Kapanış</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. AMAÇ -->
+    <section class="slide s-light" data-who="1. Kişi (~45 sn)" data-note="Projemizin mantığı çok tanıdık: bir öğrenci ikinci el kulaklık almak istiyor. Alıcı 60 TL ile başlayıp en fazla 100 TL verebiliyor; satıcı 130 TL ile başlayıp en az 85 TL istiyor. Amacımız en fazla 5 tur sonunda bu iki tarafın anlaşıp anlaşamadığını kodla görmek.">
+      <div class="hdr">
+        <div><div class="tag">Bölüm 1 · Amaç</div><div class="title">Günlük Hayattan Örnek: İkinci El Kulaklık</div></div>
+        <div class="badge">1. Kişi (~45 sn)</div>
+      </div>
+      <div class="grid-2">
+        <div class="card top-blue">
+          <div style="font-size:24px;font-weight:800;color:#0284c7;margin-bottom:12px;">Alıcı Öğrenci</div>
+          <div style="font-size:18px;line-height:1.7;color:#334155;">
+            • Mümkün olduğunca ucuza almak ister<br>
+            • Başlangıç teklifi: <strong>60 TL</strong><br>
+            • Bütçe üst sınırı (max tutar): <strong>100 TL</strong><br>
+            • 100 TL'nin üstüne <strong>ASLA</strong> çıkamaz
+          </div>
+        </div>
+        <div class="card top-orange">
+          <div style="font-size:24px;font-weight:800;color:#ea580c;margin-bottom:12px;">Satıcı Öğrenci</div>
+          <div style="font-size:18px;line-height:1.7;color:#334155;">
+            • Mümkün olduğunca pahalıya satmak ister<br>
+            • Başlangıç talebi: <strong>130 TL</strong><br>
+            • Fiyat alt sınırı (min tutar): <strong>85 TL</strong><br>
+            • 85 TL'nin altına <strong>ASLA</strong> inemez
+          </div>
+        </div>
+      </div>
+      <div class="pill-bar">Projenin Amacı: Hedefleri zıt iki tarafın en fazla 5 tur boyunca karşılıklı taviz vererek ortak fiyatta buluşmasını Python ile simüle etmek.</div>
+      <div class="foot"><span>YZT103 · İki Akıllı Ajan Arasında Pazarlık Simülasyonu (ogrenci_baslangic.py)</span><span>2 / 8</span></div>
+    </section>
+
+    <!-- 3. AJAN NEDİR -->
+    <section class="slide s-light" data-who="1. Kişi (~45 sn)" data-note="Burada ajan deyince aklımıza sohbet botu gelmesin. Her ajan aslında kendi kuralı ve sınırı olan basit bir Python fonksiyonu. Çevreden tur sayısını alır, kuralını uygular ve fiyatını söyler. Hiç rastgelelik yok; aynı sayıları verirsek hep aynı sonuç çıkar. Şimdi kuralları arkadaşım anlatacak.">
+      <div class="hdr">
+        <div><div class="tag">Bölüm 1 · Kavram</div><div class="title">Bu Projede "Ajan" Nedir?</div></div>
+        <div class="badge">1. Kişi (~45 sn)</div>
+      </div>
+      <div class="grid-3">
+        <div class="card" style="background:#e0f2fe;border:2px solid #0284c7;text-align:center;padding:30px 20px;">
+          <div style="font-size:22px;font-weight:800;color:#0284c7;margin-bottom:14px;">1. Çevre &amp; Algı</div>
+          <div style="font-size:16px;color:#334155;line-height:1.55;">Sanal pazar ve tur sayacı (1..5).<br><br>Geçerli <strong>tur</strong> bilgisini ve kendi sözlüğünü algılar.</div>
+        </div>
+        <div class="card" style="background:#f1f5f9;border:2px solid #0f172a;text-align:center;padding:30px 20px;">
+          <div style="font-size:22px;font-weight:800;color:#0f172a;margin-bottom:14px;">2. Kural (Strateji)</div>
+          <div style="font-size:16px;color:#334155;line-height:1.55;">Kural tabanlı karar fonksiyonu.<br><br><strong>alici_teklif / satici_teklif</strong><br>Dış API veya random yok.</div>
+        </div>
+        <div class="card" style="background:#dcfce7;border:2px solid #16a34a;text-align:center;padding:30px 20px;">
+          <div style="font-size:22px;font-weight:800;color:#16a34a;margin-bottom:14px;">3. Eylem &amp; Hedef</div>
+          <div style="font-size:16px;color:#334155;line-height:1.55;">O turdaki fiyat teklifini üretir.<br><br>Sınırını aşmadan anlaşmaya ulaşmaya çalışır.</div>
+        </div>
+      </div>
+      <div class="card" style="text-align:center;font-size:17px;color:#0f172a;padding:18px;">
+        <strong>Önemli:</strong> Bu projedeki ajanlar ChatGPT gibi sohbet botları değildir; aynı girdide her zaman aynı sonucu veren <strong>deterministik</strong> Python fonksiyonlarıdır.
+      </div>
+      <div class="foot"><span>YZT103 · İki Akıllı Ajan Arasında Pazarlık Simülasyonu (ogrenci_baslangic.py)</span><span>3 / 8</span></div>
+    </section>
+
+    <!-- 4. MIN / MAX KURALLARI -->
+    <section class="slide s-light" data-who="2. Kişi (~60 sn)" data-note="Burası en çok dikkat edilen kısım: Alıcının bütçesi max 100 TL ama yükselirken bunu aşmamak için kodda min() kullanıyoruz. Satıcının sınırı min 85 TL ama düşerken bunun altına inmemek için max() kullanıyoruz. Ayrıca 1. turda kimse taviz vermesin diye formülde (tur - 1) yazıyoruz. Sözü pazarlık motoru için arkadaşıma bırakıyorum.">
+      <div class="hdr">
+        <div><div class="tag">Bölüm 2 · Ajan Kuralları</div><div class="title">Alıcı ve Satıcı Formülleri: Neden min() ve max()?</div></div>
+        <div class="badge">2. Kişi (~60 sn)</div>
+      </div>
+      <div class="grid-2">
+        <div class="card" style="padding:0;overflow:hidden;border:2px solid #0284c7;">
+          <div style="background:#0284c7;color:#fff;font-size:18px;font-weight:700;padding:11px 18px;">Alıcı Ajan · alici_teklif(tur, ajan)</div>
+          <div style="padding:18px 20px;">
+            <div class="code">fiyat = ilk_teklif + (tur - 1) * artis<br>return min(fiyat, ajan['sinir'])</div>
+            <div style="font-size:16px;line-height:1.65;color:#334155;margin-top:14px;">
+              • Fiyat her tur <strong>+artis</strong> artar.<br>
+              • Üst sınır = <strong>MAX TUTAR</strong> (ör. 100 TL).<br>
+              • Tavanı aşmasın diye <strong>min()</strong> seçilir:<br>
+              &nbsp;&nbsp;<code>min(110, 100) ➜ 100 TL</code>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;border:2px solid #ea580c;">
+          <div style="background:#ea580c;color:#fff;font-size:18px;font-weight:700;padding:11px 18px;">Satıcı Ajan · satici_teklif(tur, ajan)</div>
+          <div style="padding:18px 20px;">
+            <div class="code" style="color:#fb923c;">fiyat = ilk_teklif - (tur - 1) * indirim<br>return max(fiyat, ajan['sinir'])</div>
+            <div style="font-size:16px;line-height:1.65;color:#334155;margin-top:14px;">
+              • Fiyat her tur <strong>-indirim</strong> düşer.<br>
+              • Alt sınır = <strong>MİN TUTAR</strong> (ör. 85 TL).<br>
+              • Tabanın altına inmesin diye <strong>max()</strong> seçilir:<br>
+              &nbsp;&nbsp;<code>max(75, 85) ➜ 85 TL</code>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="background:#e0f2fe;border-color:#0284c7;text-align:center;font-size:16px;color:#0f172a;font-weight:700;padding:14px;">
+        Neden (tur - 1)? 1. turda (1 - 1 = 0) olduğu için taviz yoktur (60 TL ve 130 TL). Tavizler 2. turdan itibaren başlar.
+      </div>
+      <div class="foot"><span>YZT103 · İki Akıllı Ajan Arasında Pazarlık Simülasyonu (ogrenci_baslangic.py)</span><span>4 / 8</span></div>
+    </section>
+
+    <!-- 5. PAZARLIK MOTORU -->
+    <section class="slide s-light" data-who="3. Kişi (~50 sn)" data-note="pazarlik fonksiyonu iki ajanı birleştiriyor. Her turda alıcı ve satıcı aynı anda teklif veriyor ve bunları gecmis listesine kaydediyoruz. Alıcının teklifi satıcının talebine eşit veya büyük olduğu anda ikisinin ortalamasını alıp anlaşmayı bitiriyoruz. 5 tur dolarsa da anlaşma_yok dönüyor.">
+      <div class="hdr">
+        <div><div class="tag">Bölüm 3 · Pazarlık Motoru</div><div class="title">pazarlik() Döngüsü Nasıl Çalışıyor?</div></div>
+        <div class="badge">3. Kişi (~50 sn)</div>
+      </div>
+      <div class="grid-4">
+        <div class="card" style="padding:0;overflow:hidden;border:2px solid #0f172a;">
+          <div style="background:#0f172a;color:#fff;font-size:14px;font-weight:700;padding:10px;text-align:center;">Adım 1 · Tur Başlar</div>
+          <div style="padding:22px 12px;font-size:15px;text-align:center;color:#334155;line-height:1.5;">for tur in range(1, 6)<br>1'den maksimum_tur'a kadar döner.</div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;border:2px solid #0284c7;">
+          <div style="background:#0284c7;color:#fff;font-size:14px;font-weight:700;padding:10px;text-align:center;">Adım 2 · Eş Zamanlı</div>
+          <div style="padding:22px 12px;font-size:15px;text-align:center;color:#334155;line-height:1.5;">İki ajan aynı anda teklif üretir, yazılıp gecmis listesine eklenir.</div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;border:2px solid #16a34a;">
+          <div style="background:#16a34a;color:#fff;font-size:14px;font-weight:700;padding:10px;text-align:center;">Adım 3 · Kesişim</div>
+          <div style="padding:22px 12px;font-size:15px;text-align:center;color:#334155;line-height:1.5;">alıcı ≥ satıcı ise ortalama alınır ve program durur.</div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;border:2px solid #dc2626;">
+          <div style="background:#dc2626;color:#fff;font-size:14px;font-weight:700;padding:10px;text-align:center;">Adım 4 · Bitim</div>
+          <div style="padding:22px 12px;font-size:15px;text-align:center;color:#334155;line-height:1.5;">Kesişim olmadıysa anlasma_yok, tur=None, fiyat=None döner.</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card" style="background:#dcfce7;border-color:#16a34a;padding:16px 20px;">
+          <div style="font-weight:800;color:#16a34a;font-size:15px;margin-bottom:6px;">Anlaşma Fiyatı Formülü</div>
+          <div style="font-size:15px;font-weight:700;color:#14532d;">anlasma_fiyati = (alici_fiyat + satici_fiyat) / 2<br>Örnek (A, Tur 5): (100 + 90) / 2 = 95,00 TL</div>
+        </div>
+        <div class="code" style="padding:16px 20px;color:#86efac;">
+          <div style="color:#94a3b8;font-family:inherit;font-size:13px;margin-bottom:6px;">Dönen Sonuç Sözlüğü</div>
+          {'durum': 'anlasma', 'tur': 5,<br>'fiyat': 95.0, 'gecmis': [...]}
+        </div>
+      </div>
+      <div class="foot"><span>YZT103 · İki Akıllı Ajan Arasında Pazarlık Simülasyonu (ogrenci_baslangic.py)</span><span>5 / 8</span></div>
+    </section>
+
+    <!-- 6. TABLO + GRAFİK -->
+    <section class="slide s-light" data-who="3. Kişi (~50 sn)" data-note="Kodu çalıştırdığımızda hocanın istediği 4 senaryonun tamamı beklenen sonuçları veriyor. Sağdaki grafikte standart Senaryo A'yı görüyorsunuz: mavi alıcı yükseliyor, turuncu satıcı iniyor ve 5. turda 100 ile 90 TL kesişip 95 TL'de anlaşma sağlanıyor. Şimdi neden diğer senaryoların farklı çıktığını arkadaşım yorumlayacak.">
+      <div class="hdr">
+        <div><div class="tag">Bölüm 4 · Test Sonuçları</div><div class="title">Dört Zorunlu Senaryo ve Senaryo A Grafiği</div></div>
+        <div class="badge">3. Kişi (~50 sn)</div>
+      </div>
+      <div class="grid-tbl">
+        <div>
+          <table>
+            <thead>
+              <tr><th style="text-align:left;">Senaryo</th><th>Sınır / Taviz</th><th>Sonuç</th><th>Tur / Fiyat</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>A / Standart</strong></td><td style="text-align:center;">85–100 / 10 TL</td><td style="text-align:center;" class="ok">anlasma</td><td style="text-align:center;">5 · 95,00 TL</td></tr>
+              <tr><td><strong>B / Uyuşmayan</strong></td><td style="text-align:center;">A≤80, S≥100 / 10</td><td style="text-align:center;" class="no">anlasma_yok</td><td style="text-align:center;">— · None</td></tr>
+              <tr><td><strong>C / Yavaş Taviz</strong></td><td style="text-align:center;">85–100 / 2 TL</td><td style="text-align:center;" class="no">anlasma_yok</td><td style="text-align:center;">— · None</td></tr>
+              <tr><td><strong>D / Hızlı Taviz</strong></td><td style="text-align:center;">85–100 / 15 TL</td><td style="text-align:center;" class="ok">anlasma</td><td style="text-align:center;">4 · 92,50 TL</td></tr>
+            </tbody>
+          </table>
+          <div style="font-size:12px;color:#64748b;margin-top:8px;">Tüm sonuçlar <code>python3 ogrenci_baslangic.py</code> gerçek çıktısından alınmıştır.</div>
+        </div>
+        <div class="card" style="padding:14px 16px;">
+          <div style="font-size:14px;font-weight:800;text-align:center;margin-bottom:6px;color:#0f172a;">Senaryo A — Teklif Seyri (Tur 5: 95,00 TL)</div>
+          <svg viewBox="0 0 320 190" style="width:100%;height:auto;display:block;">
+            <rect x="34" y="12" width="272" height="142" fill="#f8fafc" stroke="#cbd5e1"/>
+            <rect x="34" y="75.1" width="272" height="23.7" fill="#dcfce7"/>
+            <line x1="34" y1="75.1" x2="306" y2="75.1" stroke="#0284c7" stroke-dasharray="4,3"/>
+            <line x1="34" y1="98.8" x2="306" y2="98.8" stroke="#ea580c" stroke-dasharray="4,3"/>
+            <text x="28" y="16" font-size="9.5" fill="#64748b" text-anchor="end">140</text>
+            <text x="28" y="78" font-size="9.5" fill="#0284c7" text-anchor="end">100</text>
+            <text x="28" y="102" font-size="9.5" fill="#ea580c" text-anchor="end">85</text>
+            <text x="28" y="155" font-size="9.5" fill="#64748b" text-anchor="end">50</text>
+            <text x="50" y="168" font-size="9.5" fill="#475569" text-anchor="middle">T1</text>
+            <text x="110" y="168" font-size="9.5" fill="#475569" text-anchor="middle">T2</text>
+            <text x="170" y="168" font-size="9.5" fill="#475569" text-anchor="middle">T3</text>
+            <text x="230" y="168" font-size="9.5" fill="#475569" text-anchor="middle">T4</text>
+            <text x="290" y="168" font-size="9.5" fill="#475569" text-anchor="middle">T5</text>
+            <polyline points="50,138.2 110,122.4 170,106.7 230,90.9 290,75.1" fill="none" stroke="#0284c7" stroke-width="2.8"/>
+            <polyline points="50,27.8 110,43.6 170,59.3 230,75.1 290,90.9" fill="none" stroke="#ea580c" stroke-width="2.8"/>
+            <circle cx="50" cy="138.2" r="3.5" fill="#0284c7"/><circle cx="110" cy="122.4" r="3.5" fill="#0284c7"/>
+            <circle cx="170" cy="106.7" r="3.5" fill="#0284c7"/><circle cx="230" cy="90.9" r="3.5" fill="#0284c7"/><circle cx="290" cy="75.1" r="3.5" fill="#0284c7"/>
+            <circle cx="50" cy="27.8" r="3.5" fill="#ea580c"/><circle cx="110" cy="43.6" r="3.5" fill="#ea580c"/>
+            <circle cx="170" cy="59.3" r="3.5" fill="#ea580c"/><circle cx="230" cy="75.1" r="3.5" fill="#ea580c"/><circle cx="290" cy="90.9" r="3.5" fill="#ea580c"/>
+            <circle cx="290" cy="83" r="5.5" fill="#16a34a" stroke="#fff" stroke-width="1.5"/>
+            <text x="282" y="66" font-size="9.5" font-weight="bold" fill="#166534" text-anchor="end">95,00 TL</text>
+            <circle cx="92" cy="182" r="3.5" fill="#0284c7"/><text x="99" y="185" font-size="9" fill="#334155">Alıcı (max 100)</text>
+            <circle cx="178" cy="182" r="3.5" fill="#ea580c"/><text x="185" y="185" font-size="9" fill="#334155">Satıcı (min 85)</text>
+          </svg>
+        </div>
+      </div>
+      <div class="foot"><span>YZT103 · İki Akıllı Ajan Arasında Pazarlık Simülasyonu (ogrenci_baslangic.py)</span><span>6 / 8</span></div>
+    </section>
+
+    <!-- 7. YORUM -->
+    <section class="slide s-light" data-who="4. Kişi (~55 sn)" data-note="B ve C'nin ikisinde de anlaşma yok ama sebepleri farklı: B'de sınırlar zaten kesişmiyor (80 ve 100). C'de sınırlar kesişiyor ama 2 TL taviz çok yavaş kaldığı için 5 tur yetmiyor. D'de ise aynı sınırlarda 15 TL taviz verilince 4. turda 92,50 TL'de hemen anlaşılıyor. Yani strateji de sınırlar kadar önemli.">
+      <div class="hdr">
+        <div><div class="tag">Bölüm 4 · Yorum ve Analiz</div><div class="title">Neden Bazıları Anlaştı, Bazıları Anlaşamadı?</div></div>
+        <div class="badge">4. Kişi (~55 sn)</div>
+      </div>
+      <div class="grid-3">
+        <div class="card" style="padding:0;overflow:hidden;border:2px solid #dc2626;display:flex;flex-direction:column;">
+          <div style="background:#fee2e2;padding:14px;text-align:center;"><div style="font-size:21px;font-weight:800;color:#dc2626;">Senaryo B</div><div style="font-size:14px;color:#334155;">Uyuşmayan Sınırlar</div></div>
+          <div style="padding:20px 16px;text-align:center;font-size:15.5px;color:#334155;line-height:1.5;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
+            <div>Alıcı max <strong>80 TL</strong>.<br>Satıcı min <strong>100 TL</strong>.<br><br>Ortak fiyat aralığı yok; tur sayısı artsa da anlaşma çıkmaz.</div>
+            <div><span class="pill-sm" style="background:#dc2626;">anlasma_yok</span></div>
+          </div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;border:2px solid #ea580c;display:flex;flex-direction:column;">
+          <div style="background:#ffedd5;padding:14px;text-align:center;"><div style="font-size:21px;font-weight:800;color:#ea580c;">Senaryo C</div><div style="font-size:14px;color:#334155;">Yavaş Taviz (2 TL)</div></div>
+          <div style="padding:20px 16px;text-align:center;font-size:15.5px;color:#334155;line-height:1.5;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
+            <div>Sınırlar kesişir (85–100 TL).<br>Ama 2 TL taviz çok yavaş.<br><br>5. turda <strong>68 ve 122 TL</strong>'de kalınır — süre yetmedi!</div>
+            <div><span class="pill-sm" style="background:#ea580c;">anlasma_yok</span></div>
+          </div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;border:2px solid #16a34a;display:flex;flex-direction:column;">
+          <div style="background:#dcfce7;padding:14px;text-align:center;"><div style="font-size:21px;font-weight:800;color:#16a34a;">Senaryo D</div><div style="font-size:14px;color:#334155;">Hızlı Taviz (15 TL)</div></div>
+          <div style="padding:20px 16px;text-align:center;font-size:15.5px;color:#334155;line-height:1.5;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
+            <div>Aynı sınırlar (85–100 TL).<br>15 TL tavizle hızlı yaklaşır.<br><br>4. turda <strong>100 ve 85 TL</strong> kesişir; ikisinin de faydası 7,50 TL!</div>
+            <div><span class="pill-sm" style="background:#16a34a;">Tur 4 · 92,50 TL</span></div>
+          </div>
+        </div>
+      </div>
+      <div style="background:#0f172a;color:#fff;border-radius:10px;padding:13px 18px;font-size:16px;font-weight:700;text-align:center;">
+        Ana Çıkarım: Anlaşma için sadece fiyat sınırlarının kesişmesi yetmez; taviz hızı ve tur sayısı da belirleyicidir.
+      </div>
+      <div class="foot"><span>YZT103 · İki Akıllı Ajan Arasında Pazarlık Simülasyonu (ogrenci_baslangic.py)</span><span>7 / 8</span></div>
+    </section>
+
+    <!-- 8. KAPANIŞ -->
+    <section class="slide s-dark" style="border-top:8px solid #16a34a;" data-who="4. Kişi (~25 sn)" data-note="Kodu ekip olarak birlikte gözden geçirdik, görev paylaşımımız bu şekildeydi. İsterseniz canlı olarak ogrenci_baslangic.py dosyasını da çalıştırabiliriz. Dinlediğiniz için teşekkürler, sorularınız varsa alabiliriz.">
+      <div>
+        <div style="font-size:12px;font-weight:700;color:#4ade80;letter-spacing:0.6px;">BÖLÜM 5 · EKİP VE ÖZET</div>
+        <h2 style="font-size:34px;font-weight:800;margin:6px 0 0;">4 Kişilik Görev Paylaşımı</h2>
+      </div>
+      <div class="grid-4">
+        <div class="card-dark" style="border:2px solid #0284c7;text-align:center;padding:24px 12px;">
+          <div style="font-weight:800;font-size:15px;">Erdem Ayyıldız<br><span style="font-size:12.5px;color:#94a3b8;">300426013</span></div>
+          <div style="color:#38bdf8;font-weight:700;margin:8px 0;font-size:14px;">Alıcı Ajan &amp; Giriş</div>
+          <div style="color:#cbd5e1;font-size:13.5px;line-height:1.55;">alici_teklif()<br>(tur - 1) · max → min()<br>Amaç ve Ajan</div>
+        </div>
+        <div class="card-dark" style="border:2px solid #ea580c;text-align:center;padding:24px 12px;">
+          <div style="font-weight:800;font-size:15px;">Yiğit Ali Yılmaz<br><span style="font-size:12.5px;color:#94a3b8;">300426016</span></div>
+          <div style="color:#fb923c;font-weight:700;margin:8px 0;font-size:14px;">Satıcı Ajan &amp; Kurallar</div>
+          <div style="color:#cbd5e1;font-size:13.5px;line-height:1.55;">satici_teklif()<br>min → max() koruması<br>Formüller</div>
+        </div>
+        <div class="card-dark" style="border:2px solid #38bdf8;text-align:center;padding:24px 12px;">
+          <div style="font-weight:800;font-size:14px;">Muhammed Umutcan Çelik<br><span style="font-size:12.5px;color:#94a3b8;">300426008</span></div>
+          <div style="color:#38bdf8;font-weight:700;margin:8px 0;font-size:14px;">Pazarlık Motoru</div>
+          <div style="color:#cbd5e1;font-size:13.5px;line-height:1.55;">pazarlik() döngüsü<br>gecmis &amp; orta fiyat<br>Tablo ve Grafik</div>
+        </div>
+        <div class="card-dark" style="border:2px solid #16a34a;text-align:center;padding:24px 12px;">
+          <div style="font-weight:800;font-size:15px;">Sümeyye Gül Demir<br><span style="font-size:12.5px;color:#94a3b8;">300426021</span></div>
+          <div style="color:#4ade80;font-weight:700;margin:8px 0;font-size:14px;">Test, Rapor &amp; Sunum</div>
+          <div style="color:#cbd5e1;font-size:13.5px;line-height:1.55;">A/B/C/D doğrulama<br>3 sayfa rapor &amp; slayt<br>Yorum ve Kapanış</div>
+        </div>
+      </div>
+      <div class="card-dark" style="text-align:center;padding:22px;">
+        <div style="font-size:26px;font-weight:800;">Dinlediğiniz için teşekkürler!</div>
+        <div style="font-size:16px;color:#94a3b8;margin-top:4px;">Sorularınızı yanıtlamaktan memnuniyet duyarız.</div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="notes" id="notesBox">
+    <div class="notes-who" id="notesWho"></div>
+    <div class="notes-txt" id="notesText"></div>
+  </div>
+
+</div>
+<script>
+const slides = Array.from(document.querySelectorAll(".slide"));
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+const counter = document.getElementById("counter");
+const notesBox = document.getElementById("notesBox");
+const notesWho = document.getElementById("notesWho");
+const notesText = document.getElementById("notesText");
+const notesBtn = document.getElementById("notesBtn");
+const fsBtn = document.getElementById("fsBtn");
+let idx = 0, showNotes = true;
+
+function render() {
+  slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+  counter.textContent = (idx + 1) + " / " + slides.length;
+  notesWho.textContent = "Konuşan: " + slides[idx].dataset.who;
+  notesText.textContent = slides[idx].dataset.note;
+  prevBtn.disabled = idx === 0;
+  nextBtn.disabled = idx === slides.length - 1;
+}
+prevBtn.onclick = () => { if (idx > 0) { idx--; render(); } };
+nextBtn.onclick = () => { if (idx < slides.length - 1) { idx++; render(); } };
+notesBtn.onclick = () => {
+  showNotes = !showNotes;
+  notesBox.style.display = showNotes ? "block" : "none";
+  notesBtn.textContent = showNotes ? "💬 Notu Gizle" : "💬 Notu Göster";
+};
+fsBtn.onclick = () => {
+  const el = slides[idx];
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.getElementById("deck").requestFullscreen) document.getElementById("deck").requestFullscreen();
+  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight" || e.key === " ") { if (idx < slides.length - 1) { idx++; render(); } }
+  if (e.key === "ArrowLeft") { if (idx > 0) { idx--; render(); } }
+});
+render();
+</script>
+</body>
+</html>
